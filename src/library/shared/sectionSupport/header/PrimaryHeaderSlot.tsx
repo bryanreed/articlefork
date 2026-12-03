@@ -164,7 +164,8 @@ const PrimaryHeaderSlotWrapper: PuckComponent<PrimaryHeaderSlotProps> = ({
 
   const [isMobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [layout, setLayout] = React.useState({
-    viewportWidth: previewWindow?.innerWidth ?? 1024,
+    // Match the server render until the layout effect measures the viewport.
+    viewportWidth: 1024,
     panelTop: 0,
     panelHeight: 0,
   });
