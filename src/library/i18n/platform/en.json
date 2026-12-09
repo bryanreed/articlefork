@@ -5,13 +5,7 @@
     "opensInNewTab": "{{label}} (opens in a new tab)"
   },
   "article": {
-    "comparisonTable": "Comparison table",
-    "contents": "In this article",
-    "empty": "Select a Knowledge Graph field or enter Markdown to display an article.",
-    "keyInsights": "Key Insights",
-    "questionLabel": "The question we're answering",
-    "readingTime_one": "{{count}} min read",
-    "readingTime_other": "{{count}} min read"
+    "empty": "Select a Knowledge Graph Markdown field to display an article."
   },
   "body": "Body",
   "breadcrumb": "Breadcrumb",
@@ -131,6 +125,7 @@
     "articleEyebrow": "Eyebrow",
     "articleHeroBackgroundColor": "Hero Background Color",
     "articleMarkdown": "Article Markdown",
+    "articleTitle": "Article Title",
     "audienceQuestion": "Audience Question",
     "autoSearchOnMapMove": "Automatically Search on Map Movement",
     "backgroundColor": "Background Color",
@@ -189,7 +184,6 @@
     "faqs": "FAQs",
     "field": "Field",
     "filters": "Filters",
-    "flatTableColumns": "Flattened Table Columns (0 to disable)",
     "fontStyle": "Font Style",
     "header": "Header",
     "headerPosition": "Header Position",
@@ -211,7 +205,6 @@
     "includePhoneHyperlink": "Include Phone Hyperlink",
     "includeRange": "Include Range",
     "includeTime": "Include Time",
-    "insightsBackgroundColor": "Insights Background Color",
     "instagramLink": "Instagram Link",
     "key": "Key",
     "keywordsDisplayName": "Keywords Display Name",
@@ -424,6 +417,7 @@
     "showSectionHeading": "Show Section Heading",
     "showSocialLinks": "Show Social Links",
     "showSubtitle": "Show Subtitle",
+    "showTableOfContents": "Show Table of Contents",
     "showTitle": "Show Title",
     "showUtilityImages": "Show Utility Images",
     "startOfTheWeek": "Start of the Week",

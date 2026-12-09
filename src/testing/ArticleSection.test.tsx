@@ -1,25 +1,29 @@
 import { Render } from "@puckeditor/core";
-import { backgroundColors } from "@yext/visual-editor";
+import { fireEvent, render, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ArticleSection } from "../library/sections/ArticleSection.tsx";
 import { VisualEditorProvider } from "./TestVisualEditorProvider.tsx";
 
 const config = { components: { ArticleSection } };
+const defaults = ArticleSection.defaultProps!;
+const entityName = "Seasonal Menu & News";
 
-function renderArticle(
-  markdown?: string,
+function article(
+  content?: string | { markdown: string },
   question?: string,
-  styles = ArticleSection.defaultProps!.styles
+  field = defaults.data.markdown.field,
+  styles = defaults.styles
 ) {
-  const html = renderToStaticMarkup(
+  return (
     <VisualEditorProvider
       templateProps={{
         path: "articles/seasonal-menu.html",
         document: {
           locale: "en",
           siteDomain: "example.com",
-          c_content: { markdown },
+          name: entityName,
+          c_content: content,
           c_brandScoutQuery: question,
         },
       }}
@@ -32,7 +36,11 @@ function renderArticle(
             {
               type: "ArticleSection",
               props: {
-                ...ArticleSection.defaultProps!,
+                ...defaults,
+                data: {
+                  ...defaults.data,
+                  markdown: { ...defaults.data.markdown, field },
+                },
                 styles,
                 id: "seasonal-menu",
               },
@@ -42,117 +50,109 @@ function renderArticle(
       />
     </VisualEditorProvider>
   );
-  return new DOMParser().parseFromString(html, "text/html").body;
 }
 
-describe("Article static render", () => {
-  it("renders mapped Markdown, editorial content, and matching anchors in the initial HTML", () => {
-    const article = renderArticle(
-      `The **seasonal** menu
-=====================
+describe("Article", () => {
+  it("renders the Name as the hero title and converts the Markdown field in static output", () => {
+    const source = `
+# The seasonal menu & more
 
-**Key Insights:** Try the *latest* options.
+**Key Insights:** Try the latest options.
 
 ## Menu Comparison
 
-Menu
-
-Season
-
-Availability
-
-Item A
-
-Spring
-
-Today
-
-Item B
-
-Summer
-
-Soon
+| Item | Status |
+| --- | --- |
+| Sandwich | Available |
 
 ## FAQs
 
 ### What is new?
 
-The spring menu.
+The spring menu. [Read the menu](/menu).
 
-### Where can I find it?
-
-Check the [menu](/menu), or [this unsafe URL](javascript:alert%281%29).
-
-## Menu Comparison
-
-| Item | Status |
-| ---- | ------ |
-| A | Available |
-`,
-      "What is on the current menu?"
+<script>throw new Error('Article script')</script>
+<img src="/sandwich.jpg" alt="Sandwich" onerror="alert(1)">
+`;
+    const markup = renderToStaticMarkup(
+      article({ markdown: source }, "What is on the current menu?")
     );
+    const doc = new DOMParser().parseFromString(markup, "text/html");
+    const title = doc.querySelector('header h1[itemprop="headline"]');
+    expect(title?.textContent).toBe(entityName);
+    expect(doc.querySelector("article")?.getAttribute("aria-labelledby")).toBe(
+      title?.id
+    );
+    const body = doc.querySelector('[itemprop="articleBody"]');
+    expect(body?.querySelector("h1")?.textContent).toBe(
+      "The seasonal menu & more"
+    );
+    expect(body?.querySelector("p strong")?.textContent).toBe("Key Insights:");
+    expect(body?.querySelector("table td")?.textContent).toBe("Sandwich");
+    expect(body?.querySelector("h3")?.textContent).toBe("What is new?");
+    expect(body?.querySelector('a[href="/menu"]')).toBeTruthy();
+    expect(body?.querySelector('img[alt="Sandwich"]')).toBeTruthy();
+    expect(body?.querySelector("script, [onerror]")).toBeNull();
+    expect(markup).toContain("What is on the current menu?");
+    expect(markup).toContain("https://example.com/articles/seasonal-menu.html");
+  });
 
-    expect(article.querySelector("h1 strong")?.textContent).toBe("seasonal");
-    expect(article.querySelector("header")?.textContent).toContain(
-      "What is on the current menu?"
+  it("navigates to existing headings without changing article markup", () => {
+    const source =
+      '# Title\n\n<h2 id="section-one">Section one</h2>\n\n## Section two';
+    const { container, getByRole } = render(article(source));
+    const body = container.querySelector<HTMLDivElement>(
+      "[itemprop=articleBody]"
+    )!;
+    const nav = within(getByRole("navigation", { name: "In this article" }));
+    const initialHtml = body.innerHTML;
+    const secondHeading = body.querySelectorAll("h2")[1];
+    const scrollIntoView = vi.fn();
+    secondHeading.scrollIntoView = scrollIntoView;
+
+    expect(
+      nav.getByRole("link", { name: "Section one" }).getAttribute("href")
+    ).toBe("#section-one");
+    fireEvent.click(nav.getByRole("button", { name: "Section two" }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+    expect(body.innerHTML).toBe(initialHtml);
+  });
+
+  it("can hide and restore the table of contents without changing the article", () => {
+    const source = "## Section one\n\n## Section two";
+    const { container, queryByRole, rerender } = render(article(source));
+    const contents = () =>
+      queryByRole("navigation", { name: "In this article" });
+    const bodyHtml = () =>
+      container.querySelector('[itemprop="articleBody"]')?.innerHTML;
+    const initialHtml = bodyHtml();
+
+    expect(contents()).toBeTruthy();
+    rerender(
+      article(source, undefined, undefined, {
+        ...defaults.styles,
+        showTableOfContents: false,
+      })
     );
-    expect(article.querySelector("header")?.textContent).toContain(
-      "1 min read"
-    );
-    expect(article.querySelector("section em")?.textContent).toBe("latest");
-    expect(
-      article.querySelector("article section.bg-palette-tertiary")
-    ).toBeTruthy();
-    expect(article.querySelector("thead.bg-palette-quaternary")).toBeTruthy();
-    expect(article.querySelectorAll("table")).toHaveLength(2);
-    expect(article.querySelectorAll("table th[scope=col]")).toHaveLength(5);
-    expect(
-      article.querySelectorAll("[aria-label='Menu Comparison'] tbody tr")
-    ).toHaveLength(2);
-    expect(article.querySelectorAll("details")).toHaveLength(2);
-    expect(
-      article.querySelector("details[open] summary")?.textContent
-    ).toContain("What is new?");
-    expect(article.querySelector("a[href='/menu']")?.textContent).toBe("menu");
-    expect(article.querySelector("a[href^='javascript:']")).toBeNull();
-    expect(
-      article.querySelector("[itemprop=articleBody]")?.textContent
-    ).toContain("The spring menu.");
-    expect(
-      article.querySelector("[itemprop=mainEntityOfPage]")?.getAttribute("href")
-    ).toBe("https://example.com/articles/seasonal-menu.html");
-    const targets = [...article.querySelectorAll("nav a")].map((link) =>
-      link.getAttribute("href")?.slice(1)
-    );
-    expect(targets).toHaveLength(3);
-    expect(new Set(targets).size).toBe(targets.length);
-    for (const id of targets) {
-      expect(article.querySelector(`h2[id='${id}']`)).toBeTruthy();
+    expect(contents()).toBeNull();
+    expect(bodyHtml()).toBe(initialHtml);
+
+    rerender(article(source, undefined, undefined, {}));
+    expect(contents()).toBeTruthy();
+  });
+
+  it.each(["c_content.markdown", "c_content.html"])(
+    "uses the Markdown value for a saved %s mapping",
+    (field) => {
+      const source = "# Title\n\nArticle body";
+      expect(
+        renderToStaticMarkup(article({ markdown: source }, undefined, field))
+      ).toContain("<p>Article body</p>");
     }
-    expect(article.querySelector("script")).toBeNull();
-  });
+  );
 
-  it("omits empty mappings and optional navigation from live markup", () => {
-    expect(
-      renderArticle("{{c_content.markdown}}").querySelector("article")
-    ).toBeNull();
-    const article = renderArticle(
-      "# Title\n\n## One section\n\nArticle body",
-      "{{c_brandScoutQuery}}"
-    );
-    expect(article.querySelector("header")?.textContent).toBe(
-      "Title1 min read"
-    );
-    expect(article.querySelector("nav")).toBeNull();
-  });
-
-  it("uses the selected Insights background when provided", () => {
-    const markdown = "# Title\n\n**Key Insights:** Try the latest options.";
-    const article = renderArticle(markdown, undefined, {
-      insightsBackgroundColor: backgroundColors.background3.value,
-    });
-    expect(
-      article.querySelector("article section.bg-palette-secondary-light")
-    ).toBeTruthy();
+  it("omits the section when the stream has no Markdown", () => {
+    const markup = renderToStaticMarkup(article());
+    expect(markup).not.toContain("<article");
   });
 });
