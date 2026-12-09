@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "yext_standard-library",
-  "displayName": "Standard Library",
-  "description": "The original Pages for Marketers sections.",
+  "id": "article-with-standard-library",
+  "displayName": "Article with Standard Library",
+  "description": "New article section with original Pages for Marketers sections.",
   "locales": [
     "cs",
     "da",
