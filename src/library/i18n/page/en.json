@@ -3,6 +3,14 @@
   "aria": {
     "opensInNewTab": "{{label}} (opens in a new tab)"
   },
+  "article": {
+    "comparisonTable": "Comparison table",
+    "contents": "In this article",
+    "keyInsights": "Key Insights",
+    "questionLabel": "The question we're answering",
+    "readingTime_one": "{{count}} min read",
+    "readingTime_other": "{{count}} min read"
+  },
   "breadcrumb": "Breadcrumb",
   "businessInformation": "Business Information",
   "buttonWithIcon": "Button with {{presetImageType}} icon",
