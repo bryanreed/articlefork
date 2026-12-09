@@ -1,14 +1,16 @@
 import { FaPhone } from "react-icons/fa";
 import { CTA } from "./cta.tsx";
 import { Body } from "./body.tsx";
-import { parsePhoneNumber } from "awesome-phonenumber";
 import { ThemeColor } from "@yext/visual-editor";
 import {
+  formatPhoneNumber,
   getBackgroundColorClasses,
   getBackgroundColorStyle,
   getTextColorClass,
   getTextColorStyle,
 } from "@yext/visual-editor/section-library-support";
+
+export { formatPhoneNumber };
 
 export type PhoneAtomProps = {
   phoneNumber: string;
@@ -80,32 +82,6 @@ export const PhoneAtom = (props: PhoneAtomProps) => {
       )}
     </div>
   );
-};
-
-/*
- * formatPhoneNumber formats a phone number into one of the following forms,
- * depending on whether format is set to domestic or international:
- * (123) 456-7890 or +1 (123) 456-7890. A variety of 1-3 digit international
- * codes are accepted. If formatting fails, the original string is returned.
- */
-export const formatPhoneNumber = (
-  phoneNumberString: string,
-  format: string = "domestic"
-): string => {
-  // Remove any '+' that is not the leading character and strip non-digits.
-  const cleanedPhoneNumberString = phoneNumberString.replace(
-    /(?!^\+)\+|[^\d+]/g,
-    ""
-  );
-
-  const parsedPhoneNumber = parsePhoneNumber(cleanedPhoneNumberString);
-  if (!parsedPhoneNumber.valid || parsedPhoneNumber.number === undefined) {
-    return phoneNumberString;
-  }
-
-  return format === "international"
-    ? parsedPhoneNumber.number.international
-    : parsedPhoneNumber.number.national;
 };
 
 /**
